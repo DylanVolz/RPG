@@ -130,28 +130,36 @@ const hiddenPaths = new Set();   // hidden in this visit, so the viewer can offe
 const sizes = new Map();   // path -> [x, y, z] metres
 
 // ── Loading models ──────────────────────────────────────────────────────────
-// Some packs' models name a palette texture that isn't shipped
-// ("Polygon_Texture_vol3.png"); the pack's own palette is in its Textures folder.
+// A model's texture is looked for in its own pack's Textures folder first.
+// Some packs' models point outside it ("../../Textures/MainTexture_01.png"
+// from Models/, which leaves the pack), and some name a palette that isn't
+// shipped ("Polygon_Texture_vol3.png"): both would draw white.
 let packTextures = {};   // pack -> file names in its Textures folder
-const manager = new THREE.LoadingManager();
-manager.setURLModifier((url) => {
-    const m = /\/assets\/((?:animpicstudio)\/[^/]+)\/.*?([^/]+\.(?:png|jpe?g))$/i.exec(url);
-    if (!m) return url;
-    const have = packTextures[m[1]] || [];
-    const name = decodeURIComponent(m[2]);
-    if (have.includes(name) || !/Polygon_Texture|Palitra/i.test(name)) return url;
-    const palette = have.find((f) => f === 'Polygon_Texture.png') || have.find((f) => /^Polygon_Texture/.test(f));
-    return palette ? `/assets/${m[1]}/Textures/${encodeURIComponent(palette)}` : url;
-});
-const gltfLoader = new GLTFLoader(manager);
-const fbxLoader = new FBXLoader(manager);
 const assetUrl = (path) => '/assets/' + path.split('/').map(encodeURIComponent).join('/');
+
+function managerFor(path) {
+    const pack = path.split('/').slice(0, 2).join('/');
+    const have = packTextures[pack] || [];
+    const manager = new THREE.LoadingManager();
+    manager.setURLModifier((url) => {
+        const m = /([^/]+\.(?:png|jpe?g))(?:\?.*)?$/i.exec(url);
+        if (!m || !have.length) return url;
+        const name = decodeURIComponent(m[1]);
+        let file = have.includes(name) ? name : null;
+        if (!file && /Polygon_Texture|Palitra/i.test(name)) {
+            file = have.find((f) => f === 'Polygon_Texture.png') || have.find((f) => /^Polygon_Texture/.test(f));
+        }
+        return file ? assetUrl(`${pack}/Textures/${file}`) : url;
+    });
+    return manager;
+}
 
 function loadModel(path) {
     return new Promise((resolve, reject) => {
         const url = assetUrl(path);
-        if (path.toLowerCase().endsWith('.fbx')) fbxLoader.load(url, resolve, undefined, reject);
-        else gltfLoader.load(url, (g) => resolve(g.scene), undefined, reject);
+        const manager = managerFor(path);
+        if (path.toLowerCase().endsWith('.fbx')) new FBXLoader(manager).load(url, resolve, undefined, reject);
+        else new GLTFLoader(manager).load(url, (g) => resolve(g.scene), undefined, reject);
     });
 }
 
