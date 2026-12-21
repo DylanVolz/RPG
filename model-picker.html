@@ -52,6 +52,11 @@ button, input, select { font-family:inherit; font-size:12px; }
 .card .pk { padding:0 7px 6px; font-size:10px; color:#8a7c66; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .card .pick { position:absolute; top:6px; right:6px; background:rgba(13,15,18,0.85); color:#c8b89a; border:1px solid rgba(200,184,154,0.3); border-radius:4px; padding:3px 8px; cursor:pointer; }
 .card.chosen .pick { background:#6cc070; color:#0d0f12; border-color:#6cc070; }
+.card .hide { position:absolute; top:6px; left:6px; background:rgba(13,15,18,0.85); color:#8a7c66; border:1px solid rgba(200,184,154,0.2); border-radius:4px; padding:3px 7px; cursor:pointer; opacity:0; }
+.card:hover .hide, .card.hiddenmodel .hide { opacity:1; }
+.card .hide:hover { color:#e0604a; border-color:#e0604a; }
+.card.hiddenmodel img { opacity:0.45; }
+.btn.on { background:#d4a84b; color:#0d0f12; border-color:#d4a84b; }
 .empty { grid-column:1/-1; padding:40px; text-align:center; color:#8a7c66; line-height:1.8; }
 
 #viewer { width:38%; min-width:340px; border-left:1px solid rgba(200,184,154,0.12); display:flex; flex-direction:column; }
@@ -86,6 +91,7 @@ button, input, select { font-family:inherit; font-size:12px; }
   <div id="searchbar">
     <input id="q" placeholder="Search all models by name or pack (e.g. barrel, poly-farm sack)">
     <button class="btn" id="b-suggest">Suggested matches</button>
+    <button class="btn" id="b-hidden" title="Models hidden because they don't fit the game. They are never suggested or found.">Hidden (0)</button>
     <span id="gridinfo"></span>
   </div>
   <div id="body">
@@ -118,6 +124,9 @@ let current = null;        // the need on screen
 let filter = 'todo';
 let shown = [];            // models in the grid
 let viewing = null;        // model in the big viewer
+let hiddenCount = 0;
+let showingHidden = false; // the grid is the hidden list
+const hiddenPaths = new Set();   // hidden in this visit, so the viewer can offer Unhide
 const sizes = new Map();   // path -> [x, y, z] metres
 
 // ── Loading models ──────────────────────────────────────────────────────────
@@ -309,8 +318,10 @@ function renderViewerInfo() {
     $('vinfo').innerHTML =
         `<b>${esc(viewing.name)}</b> · ${esc(viewing.pack)}<br>` +
         `${sizeText(viewing.path) || '…'}${want}<br><code>${esc(viewing.path)}</code><br>` +
-        `<button class="btn" id="vpick">${chosen ? 'Unpick' : 'Pick this model'}</button>`;
+        `<button class="btn" id="vpick">${chosen ? 'Unpick' : 'Pick this model'}</button> ` +
+        `<button class="btn" id="vhide">${hiddenPaths.has(viewing.path) ? 'Unhide' : "Hide: doesn't fit the game"}</button>`;
     $('vpick').onclick = () => togglePick(viewing);
+    $('vhide').onclick = () => setHidden(viewing, !hiddenPaths.has(viewing.path));
 }
 
 // ── Needs and picks ─────────────────────────────────────────────────────────
@@ -370,6 +381,8 @@ function renderActions() {
 }
 
 function showSuggested() {
+    showingHidden = false;
+    renderHiddenButton();
     const p = pickOf(current);
     // What was picked comes first, also when it came from a search.
     const picked = p.models.map((path) => current.candidates.find((c) => c.path === path) ||
@@ -393,9 +406,12 @@ function renderGrid(models, info) {
         card.dataset.path = m.path;
         card.innerHTML = `<div class="ph">…</div><div class="nm" title="${esc(m.name)}">${esc(m.name)}</div>` +
             `<div class="pk" data-pack="${esc(m.pack)}">${esc(m.pack)}</div>` +
-            `<button class="pick">${isChosen(m.path) ? 'Picked' : 'Pick'}</button>`;
+            `<button class="pick">${isChosen(m.path) ? 'Picked' : 'Pick'}</button>` +
+            `<button class="hide" title="${showingHidden ? 'Show this model again' : "Hide: it doesn't fit the game"}">${showingHidden ? 'Unhide' : 'Hide'}</button>`;
+        if (showingHidden) card.classList.add('hiddenmodel');
         card.onclick = () => view(m);
         card.querySelector('.pick').onclick = (e) => { e.stopPropagation(); togglePick(m); };
+        card.querySelector('.hide').onclick = (e) => { e.stopPropagation(); setHidden(m, !showingHidden); };
         g.appendChild(card);
         seen.observe(card);
     }
@@ -436,6 +452,55 @@ function togglePick(m) {
     save({ models, status: models.length ? 'picked' : '' });
 }
 
+function renderHiddenButton() {
+    $('b-hidden').textContent = `Hidden (${hiddenCount})`;
+    $('b-hidden').classList.toggle('on', showingHidden);
+}
+
+async function showHidden() {
+    showingHidden = true;
+    $('q').value = '';
+    const body = await (await fetch('/api/models/search?hidden=1')).json();
+    hiddenCount = body.models.length;
+    for (const m of body.models) hiddenPaths.add(m.path);
+    renderHiddenButton();
+    renderGrid(body.models, `${body.models.length} hidden: never suggested or found. Press Unhide to bring one back.`);
+    if (!body.models.length) $('grid').innerHTML = '<div class="empty">Nothing is hidden.<br>Press Hide on a model that doesn\'t fit the game at all.</div>';
+}
+
+async function setHidden(m, hidden) {
+    $('state').textContent = 'saving…';
+    try {
+        const r = await fetch('/api/models/hidden', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: m.path, hidden }),
+        });
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error || r.status);
+        hiddenCount = body.hidden;
+        $('state').textContent = hidden ? 'hidden' : 'shown again';
+    } catch (e) {
+        $('state').textContent = 'NOT SAVED: ' + e.message;
+        return;
+    }
+    if (hidden) {
+        hiddenPaths.add(m.path);
+        // Gone from every need's suggestions at once; the server leaves it out from now on.
+        for (const n of needs) n.candidates = n.candidates.filter((c) => c.path !== m.path);
+    } else {
+        hiddenPaths.delete(m.path);
+    }
+    // In the hidden list an unhidden card goes; anywhere else a hidden card goes.
+    if (hidden !== showingHidden) {
+        document.querySelectorAll('.card').forEach((c) => { if (c.dataset.path === m.path) c.remove(); });
+        shown = shown.filter((x) => x.path !== m.path);
+    }
+    renderHiddenButton();
+    renderViewerInfo();
+    renderSidebar();
+}
+
+$('b-hidden').onclick = () => { if (showingHidden) { showingHidden = false; renderHiddenButton(); showSuggested(); } else showHidden(); };
 $('b-new').onclick = () => save({ status: pickOf(current).status === 'new' ? '' : 'new', models: [] });
 $('b-keep').onclick = () => save({ status: pickOf(current).status === 'keep' ? '' : 'keep', models: [] });
 $('b-clear').onclick = () => { $('note').value = ''; save({ status: '', models: [], note: '' }); };
@@ -448,6 +513,8 @@ $('q').oninput = () => {
     searchTimer = setTimeout(async () => {
         const q = $('q').value.trim();
         if (!q) { showSuggested(); return; }
+        showingHidden = false;
+        renderHiddenButton();
         const r = await fetch('/api/models/search?q=' + encodeURIComponent(q));
         const body = await r.json();
         if ($('q').value.trim() !== q) return;
@@ -477,6 +544,7 @@ window.addEventListener('keydown', (e) => {
     }
     needs = data.needs;
     packTextures = data.textures || {};
+    hiddenCount = data.hidden || 0;
     const first = needs.find((n) => n.id === location.hash.slice(1)) || needs.find(inFilter) || needs[0];
     select(first);
 })();
