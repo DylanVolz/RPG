@@ -161,15 +161,25 @@ function managerFor(path) {
     return manager;
 }
 
-// One pack's plain material called "Red" is stored as blue (red and blue
-// swapped when it was converted): tins of red paint, red barrels.
-function fixSwappedColours(obj) {
+// Fixes to what a loaded model draws:
+// - one pack's plain material called "Red" is stored as blue (red and blue
+//   swapped when it was converted): tins of red paint, red barrels;
+// - the Quaternius models carry their collision shape as a blue part, which a
+//   game never draws.
+function fixLoaded(obj) {
+    const drop = [];
     obj.traverse((o) => {
-        for (const m of [].concat(o.material || [])) {
+        const mats = [].concat(o.material || []);
+        if (o.isMesh && (/collision/i.test(o.name || '') || mats.some((m) => /^collision/i.test(m.name || '')))) {
+            drop.push(o);
+            return;
+        }
+        for (const m of mats) {
             if (m.map || !m.color || !/^red\b/i.test(m.name || '')) continue;
             if (m.color.b > 2 * m.color.r) [m.color.r, m.color.b] = [m.color.b, m.color.r];
         }
     });
+    for (const o of drop) o.removeFromParent();
     return obj;
 }
 
@@ -177,7 +187,7 @@ function loadModel(path) {
     return new Promise((resolve, reject) => {
         const url = assetUrl(path);
         const manager = managerFor(path);
-        const done = (obj) => resolve(fixSwappedColours(obj));
+        const done = (obj) => resolve(fixLoaded(obj));
         if (path.toLowerCase().endsWith('.fbx')) new FBXLoader(manager).load(url, done, undefined, reject);
         else new GLTFLoader(manager).load(url, (g) => done(g.scene), undefined, reject);
     });
