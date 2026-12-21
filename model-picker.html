@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Model Picker</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0d0f12; font-family:'Georgia', serif; color:#c8b89a; display:flex; height:100vh; overflow:hidden; font-size:13px; }
+button, input, select { font-family:inherit; font-size:12px; }
+
+#sidebar { width:300px; flex-shrink:0; background:#0a0c0e; border-right:1px solid rgba(200,184,154,0.1); display:flex; flex-direction:column; }
+#summary { padding:12px 14px; border-bottom:1px solid rgba(200,184,154,0.12); line-height:1.6; }
+#summary b { color:#d4a84b; }
+#filters { display:flex; flex-wrap:wrap; gap:4px; padding:8px 10px; border-bottom:1px solid rgba(200,184,154,0.12); }
+.chip { background:rgba(200,184,154,0.06); color:#c8b89a; border:1px solid rgba(200,184,154,0.15); border-radius:10px; padding:3px 9px; cursor:pointer; }
+.chip.on { background:#d4a84b; color:#0d0f12; border-color:#d4a84b; }
+#needs { overflow-y:auto; flex:1; }
+.group { padding:10px 14px 4px; color:#8a7c66; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; }
+.need { padding:6px 14px 6px 12px; cursor:pointer; display:flex; gap:8px; align-items:baseline; border-left:3px solid transparent; }
+.need:hover { background:rgba(200,184,154,0.05); }
+.need.active { background:rgba(212,168,75,0.12); border-left-color:#d4a84b; }
+.dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; background:#3a3f47; }
+.dot.picked { background:#6cc070; } .dot.new { background:#e0604a; } .dot.keep { background:#6a9bd8; } .dot.has { background:#2f5a36; }
+.need small { color:#8a7c66; margin-left:auto; white-space:nowrap; }
+
+#main { flex:1; display:flex; flex-direction:column; min-width:0; }
+#head { padding:14px 18px 10px; border-bottom:1px solid rgba(200,184,154,0.12); }
+#head h1 { font-size:20px; color:#e8d9b8; font-weight:normal; }
+#head .now { margin-top:6px; line-height:1.5; }
+#head .now span { color:#8a7c66; }
+#head code { color:#9fb4c8; font-size:11px; }
+#actions { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+.btn { background:rgba(200,184,154,0.08); color:#c8b89a; border:1px solid rgba(200,184,154,0.2); border-radius:4px; padding:6px 12px; cursor:pointer; }
+.btn:hover { background:rgba(200,184,154,0.16); }
+.btn.new.on { background:#e0604a; color:#fff; border-color:#e0604a; }
+.btn.keep.on { background:#6a9bd8; color:#0d0f12; border-color:#6a9bd8; }
+#note { flex:1; min-width:220px; background:#0a0c0e; color:#e8d9b8; border:1px solid rgba(200,184,154,0.2); border-radius:4px; padding:6px 9px; }
+#state { color:#8a7c66; min-width:60px; }
+#searchbar { display:flex; gap:8px; padding:10px 18px; align-items:center; border-bottom:1px solid rgba(200,184,154,0.08); }
+#q { width:320px; background:#0a0c0e; color:#e8d9b8; border:1px solid rgba(200,184,154,0.2); border-radius:4px; padding:6px 9px; }
+#gridinfo { color:#8a7c66; }
+
+#body { flex:1; display:flex; min-height:0; }
+#grid { flex:1; overflow-y:auto; padding:14px 18px; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; align-content:start; grid-auto-rows:max-content; }
+.card { background:#12151a; border:2px solid transparent; border-radius:6px; overflow:hidden; cursor:pointer; position:relative; }
+.card:hover { border-color:rgba(200,184,154,0.3); }
+.card.viewing { border-color:#9fb4c8; }
+.card.chosen { border-color:#6cc070; }
+.card img, .card .ph { width:100%; height:150px; object-fit:contain; display:block; background:#181c22; }
+.card .ph { display:flex; align-items:center; justify-content:center; color:#4a4f58; font-size:11px; }
+.card .nm { padding:5px 7px 1px; font-size:11px; color:#e8d9b8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card .pk { padding:0 7px 6px; font-size:10px; color:#8a7c66; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card .pick { position:absolute; top:6px; right:6px; background:rgba(13,15,18,0.85); color:#c8b89a; border:1px solid rgba(200,184,154,0.3); border-radius:4px; padding:3px 8px; cursor:pointer; }
+.card.chosen .pick { background:#6cc070; color:#0d0f12; border-color:#6cc070; }
+.empty { grid-column:1/-1; padding:40px; text-align:center; color:#8a7c66; line-height:1.8; }
+
+#viewer { width:38%; min-width:340px; border-left:1px solid rgba(200,184,154,0.12); display:flex; flex-direction:column; }
+#canvaswrap { flex:1; position:relative; min-height:0; }
+#canvaswrap canvas { display:block; }
+#vinfo { padding:10px 14px; border-top:1px solid rgba(200,184,154,0.12); line-height:1.6; min-height:86px; }
+#vinfo b { color:#e8d9b8; }
+#vinfo code { color:#9fb4c8; font-size:11px; word-break:break-all; }
+#vpick { margin-top:6px; }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="summary">Loading…</div>
+  <div id="filters"></div>
+  <div id="needs"></div>
+</div>
+
+<div id="main">
+  <div id="head">
+    <h1 id="title">Model Picker</h1>
+    <div class="now" id="now"></div>
+    <div id="actions">
+      <button class="btn new" id="b-new" title="None of our models fits: a new one is needed">Need a new model</button>
+      <button class="btn keep" id="b-keep" title="The stand-in is fine for now">Keep as it is</button>
+      <button class="btn" id="b-clear">Clear</button>
+      <input id="note" placeholder="Note (what you want, what's wrong with the candidates…)">
+      <span id="state"></span>
+    </div>
+  </div>
+  <div id="searchbar">
+    <input id="q" placeholder="Search all models by name or pack (e.g. barrel, poly-farm sack)">
+    <button class="btn" id="b-suggest">Suggested matches</button>
+    <span id="gridinfo"></span>
+  </div>
+  <div id="body">
+    <div id="grid"></div>
+    <div id="viewer">
+      <div id="canvaswrap"></div>
+      <div id="vinfo">Click a model to look at it here. The grey post is a 1.8 m player.</div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = (id) => document.getElementById(id);
+const FILTERS = [
+    ['todo', 'To decide'], ['all', 'All'], ['picked', 'Picked'], ['new', 'New needed'], ['keep', 'Kept'],
+];
+let needs = [];
+let current = null;        // the need on screen
+let filter = 'todo';
+let shown = [];            // models in the grid
+let viewing = null;        // model in the big viewer
+const sizes = new Map();   // path -> [x, y, z] metres
+
+// ── Loading models ──────────────────────────────────────────────────────────
+// Some packs' models name a palette texture that isn't shipped
+// ("Polygon_Texture_vol3.png"); the pack's own palette is in its Textures folder.
+let packTextures = {};   // pack -> file names in its Textures folder
+const manager = new THREE.LoadingManager();
+manager.setURLModifier((url) => {
+    const m = /\/assets\/((?:animpicstudio)\/[^/]+)\/.*?([^/]+\.(?:png|jpe?g))$/i.exec(url);
+    if (!m) return url;
+    const have = packTextures[m[1]] || [];
+    const name = decodeURIComponent(m[2]);
+    if (have.includes(name) || !/Polygon_Texture|Palitra/i.test(name)) return url;
+    const palette = have.find((f) => f === 'Polygon_Texture.png') || have.find((f) => /^Polygon_Texture/.test(f));
+    return palette ? `/assets/${m[1]}/Textures/${encodeURIComponent(palette)}` : url;
+});
+const gltfLoader = new GLTFLoader(manager);
+const fbxLoader = new FBXLoader(manager);
+const assetUrl = (path) => '/assets/' + path.split('/').map(encodeURIComponent).join('/');
+
+function loadModel(path) {
+    return new Promise((resolve, reject) => {
+        const url = assetUrl(path);
+        if (path.toLowerCase().endsWith('.fbx')) fbxLoader.load(url, resolve, undefined, reject);
+        else gltfLoader.load(url, (g) => resolve(g.scene), undefined, reject);
+    });
+}
+
+function measure(obj, path) {
+    const box = new THREE.Box3().setFromObject(obj);
+    const s = box.getSize(new THREE.Vector3());
+    // FBX files from these packs are in centimetres.
+    const k = path.toLowerCase().endsWith('.fbx') ? 0.01 : 1;
+    if (k !== 1) { obj.scale.multiplyScalar(k); box.setFromObject(obj); box.getSize(s); }
+    sizes.set(path, [s.x, s.y, s.z]);
+    return box;
+}
+
+function sizeText(path) {
+    const s = sizes.get(path);
+    return s ? s.map((v) => v.toFixed(2)).join(' × ') + ' m' : '';
+}
+
+function dispose(obj) {
+    obj.traverse((c) => {
+        if (!c.isMesh) return;
+        c.geometry?.dispose();
+        for (const m of Array.isArray(c.material) ? c.material : [c.material]) {
+            for (const v of Object.values(m || {})) if (v && v.isTexture) v.dispose();
+            m?.dispose();
+        }
+    });
+}
+
+function lights(scene) {
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x555560, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    sun.position.set(3, 5, 4);
+    scene.add(sun);
+}
+
+// ── Thumbnails: one hidden renderer, one model at a time ────────────────────
+const THUMB = 256;
+const thumbRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+thumbRenderer.setSize(THUMB, THUMB);
+const thumbScene = new THREE.Scene();
+lights(thumbScene);
+const thumbCam = new THREE.PerspectiveCamera(30, 1, 0.01, 2000);
+const thumbs = new Map();   // path -> data URL, or 'failed'
+const queue = [];
+let busy = false;
+
+function wantThumb(path, card) {
+    const have = thumbs.get(path);
+    if (have) { showThumb(card, path); return; }
+    queue.push({ path, card });
+    pump();
+}
+
+async function pump() {
+    if (busy) return;
+    busy = true;
+    while (queue.length) {
+        // Newest request first: what the user has just scrolled to.
+        const { path, card } = queue.pop();
+        if (!card.isConnected) continue;
+        if (!thumbs.has(path)) {
+            try {
+                const obj = await loadModel(path);
+                const box = measure(obj, path);
+                const c = box.getCenter(new THREE.Vector3());
+                const r = box.getSize(new THREE.Vector3()).length() / 2 || 1;
+                thumbScene.add(obj);
+                const d = r / Math.sin((thumbCam.fov / 2) * Math.PI / 180) * 1.05;
+                thumbCam.position.set(c.x + d * 0.55, c.y + d * 0.42, c.z + d * 0.72);
+                thumbCam.near = d / 100; thumbCam.far = d * 10;
+                thumbCam.lookAt(c);
+                thumbCam.updateProjectionMatrix();
+                thumbRenderer.render(thumbScene, thumbCam);
+                thumbs.set(path, thumbRenderer.domElement.toDataURL('image/png'));
+                thumbScene.remove(obj);
+                dispose(obj);
+            } catch (e) {
+                console.warn('thumbnail failed', path, e);
+                thumbs.set(path, 'failed');
+            }
+        }
+        showThumb(card, path);
+    }
+    busy = false;
+}
+
+function showThumb(card, path) {
+    const url = thumbs.get(path);
+    const ph = card.querySelector('.ph');
+    if (!ph) return;
+    if (url === 'failed') { ph.textContent = "won't load"; return; }
+    const img = document.createElement('img');
+    img.src = url;
+    ph.replaceWith(img);
+    const pk = card.querySelector('.pk');
+    if (pk && sizeText(path)) pk.textContent = sizeText(path) + ' · ' + pk.dataset.pack;
+}
+
+const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        seen.unobserve(e.target);
+        wantThumb(e.target.dataset.path, e.target);
+    }
+}, { root: $('grid'), rootMargin: '300px' });
+
+// ── The big viewer ──────────────────────────────────────────────────────────
+const wrap = $('canvaswrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+wrap.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x181c22);
+lights(scene);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+const grid = new THREE.GridHelper(10, 10, 0x3a3f47, 0x262a31);   // 1 m squares
+scene.add(grid);
+const player = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.22, 1.36, 4, 12),
+    new THREE.MeshStandardMaterial({ color: 0x6b7280, transparent: true, opacity: 0.55 }));
+player.position.y = 0.9;
+scene.add(player);
+let viewObj = null;
+
+function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(wrap);
+(function tick() { requestAnimationFrame(tick); controls.update(); renderer.render(scene, camera); })();
+
+async function view(model) {
+    viewing = model;
+    document.querySelectorAll('.card').forEach((c) => c.classList.toggle('viewing', c.dataset.path === model.path));
+    renderViewerInfo();
+    let obj;
+    try { obj = await loadModel(model.path); } catch (e) { $('vinfo').innerHTML = `<b>${esc(model.name)}</b> won't load.`; return; }
+    if (viewing !== model) { dispose(obj); return; }
+    if (viewObj) { scene.remove(viewObj); dispose(viewObj); }
+    const box = measure(obj, model.path);
+    const c = box.getCenter(new THREE.Vector3());
+    obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= box.min.y;
+    scene.add(obj);
+    viewObj = obj;
+    const s = box.getSize(new THREE.Vector3());
+    const big = Math.max(s.x, s.y, s.z, 0.3);
+    player.position.x = -(Math.max(s.x, 0.4) / 2 + 0.5);
+    const d = Math.max(big * 2.4, 3.4);
+    controls.target.set(player.position.x / 3, Math.max(s.y, 0.6) / 2, 0);
+    camera.position.set(d * 0.6, Math.max(s.y, 1.3), d);
+    camera.near = big / 100; camera.far = Math.max(200, big * 50);
+    camera.updateProjectionMatrix();
+    renderViewerInfo();
+}
+
+function renderViewerInfo() {
+    if (!viewing) return;
+    const chosen = isChosen(viewing.path);
+    const want = current?.size_m ? ` · the game wants about ${current.size_m} m` : '';
+    $('vinfo').innerHTML =
+        `<b>${esc(viewing.name)}</b> · ${esc(viewing.pack)}<br>` +
+        `${sizeText(viewing.path) || '…'}${want}<br><code>${esc(viewing.path)}</code><br>` +
+        `<button class="btn" id="vpick">${chosen ? 'Unpick' : 'Pick this model'}</button>`;
+    $('vpick').onclick = () => togglePick(viewing);
+}
+
+// ── Needs and picks ─────────────────────────────────────────────────────────
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pickOf = (n) => n.pick || { status: '', models: [], note: '' };
+const isChosen = (path) => !!current && pickOf(current).models.includes(path);
+const statusOf = (n) => pickOf(n).status || (n.state === 'has-model' ? 'has' : '');
+
+function inFilter(n) {
+    const s = statusOf(n);
+    if (filter === 'all') return true;
+    if (filter === 'todo') return s === '';
+    return s === filter;
+}
+
+function renderSidebar() {
+    const count = (s) => needs.filter((n) => statusOf(n) === s).length;
+    const none = needs.filter((n) => statusOf(n) === '' && !n.candidates.length).length;
+    $('summary').innerHTML =
+        `<b>${needs.length}</b> needs · <b>${count('')}</b> to decide<br>` +
+        `<b>${count('picked')}</b> picked · <b>${count('new')}</b> need a new model · <b>${count('keep')}</b> kept<br>` +
+        `${none} have no candidate at all`;
+    $('filters').innerHTML = FILTERS.map(([id, label]) =>
+        `<span class="chip ${id === filter ? 'on' : ''}" data-f="${id}">${label}</span>`).join('');
+    $('filters').querySelectorAll('.chip').forEach((c) => c.onclick = () => { filter = c.dataset.f; renderSidebar(); });
+    let html = '', group = null;
+    for (const n of needs.filter((n) => inFilter(n) || n === current)) {
+        if (n.group !== group) { group = n.group; html += `<div class="group">${esc(group)}</div>`; }
+        const s = statusOf(n);
+        const tail = s === 'picked' ? '' : (n.candidates.length ? n.candidates.length : 'none');
+        html += `<div class="need ${n === current ? 'active' : ''}" data-id="${esc(n.id)}">` +
+            `<span class="dot ${s}"></span><span>${esc(n.title)}</span><small>${tail}</small></div>`;
+    }
+    $('needs').innerHTML = html || '<div class="group">Nothing here</div>';
+    $('needs').querySelectorAll('.need').forEach((el) => el.onclick = () => select(needs.find((n) => n.id === el.dataset.id)));
+}
+
+function select(n) {
+    current = n;
+    history.replaceState(null, '', '#' + n.id);
+    $('title').textContent = n.title;
+    const want = n.size_m ? ` <span>Size wanted:</span> about ${n.size_m} m.` : '';
+    $('now').innerHTML =
+        `<span>Now:</span> ${esc(n.now)}.${want}<br><span>Where:</span> <code>${esc(n.where)}</code>` +
+        (n.note ? `<br><span>Note:</span> ${esc(n.note)}` : '');
+    $('q').value = '';
+    renderActions();
+    showSuggested();
+    renderSidebar();
+}
+
+function renderActions() {
+    const p = pickOf(current);
+    $('b-new').classList.toggle('on', p.status === 'new');
+    $('b-keep').classList.toggle('on', p.status === 'keep');
+    if (document.activeElement !== $('note')) $('note').value = p.note || '';
+}
+
+function showSuggested() {
+    const p = pickOf(current);
+    // What was picked comes first, also when it came from a search.
+    const picked = p.models.map((path) => current.candidates.find((c) => c.path === path) ||
+        { path, name: path.split('/').pop().replace(/\.[^.]+$/, ''), pack: path.split('/').slice(0, 2).join('/') });
+    const rest = current.candidates.filter((c) => !p.models.includes(c.path));
+    renderGrid([...picked, ...rest], `${current.candidates.length} suggested by name`);
+}
+
+function renderGrid(models, info) {
+    shown = models;
+    $('gridinfo').textContent = info;
+    const g = $('grid');
+    g.innerHTML = '';
+    if (!models.length) {
+        g.innerHTML = '<div class="empty">Nothing we own matches by name.<br>Search above with other words, or press "Need a new model".</div>';
+        return;
+    }
+    for (const m of models) {
+        const card = document.createElement('div');
+        card.className = 'card' + (isChosen(m.path) ? ' chosen' : '');
+        card.dataset.path = m.path;
+        card.innerHTML = `<div class="ph">…</div><div class="nm" title="${esc(m.name)}">${esc(m.name)}</div>` +
+            `<div class="pk" data-pack="${esc(m.pack)}">${esc(m.pack)}</div>` +
+            `<button class="pick">${isChosen(m.path) ? 'Picked' : 'Pick'}</button>`;
+        card.onclick = () => view(m);
+        card.querySelector('.pick').onclick = (e) => { e.stopPropagation(); togglePick(m); };
+        g.appendChild(card);
+        seen.observe(card);
+    }
+}
+
+async function save(patch) {
+    const p = { ...pickOf(current), ...patch };
+    const need = current;
+    need.pick = p;   // at once, so a second change made before this one is saved builds on it
+    $('state').textContent = 'saving…';
+    try {
+        const r = await fetch('/api/models/picks', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: need.id, status: p.status, models: p.models, note: p.note }),
+        });
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error || r.status);
+        need.pick = body.pick && Object.keys(body.pick).length ? body.pick : null;
+        $('state').textContent = 'saved';
+    } catch (e) {
+        $('state').textContent = 'NOT SAVED: ' + e.message;
+    }
+    if (need === current) {
+        renderActions();
+        document.querySelectorAll('.card').forEach((c) => {
+            const on = isChosen(c.dataset.path);
+            c.classList.toggle('chosen', on);
+            c.querySelector('.pick').textContent = on ? 'Picked' : 'Pick';
+        });
+        renderViewerInfo();
+    }
+    renderSidebar();
+}
+
+function togglePick(m) {
+    const p = pickOf(current);
+    const models = p.models.includes(m.path) ? p.models.filter((x) => x !== m.path) : [...p.models, m.path];
+    save({ models, status: models.length ? 'picked' : '' });
+}
+
+$('b-new').onclick = () => save({ status: pickOf(current).status === 'new' ? '' : 'new', models: [] });
+$('b-keep').onclick = () => save({ status: pickOf(current).status === 'keep' ? '' : 'keep', models: [] });
+$('b-clear').onclick = () => { $('note').value = ''; save({ status: '', models: [], note: '' }); };
+$('note').onchange = () => save({ note: $('note').value });
+$('b-suggest').onclick = () => { $('q').value = ''; showSuggested(); };
+
+let searchTimer = null;
+$('q').oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+        const q = $('q').value.trim();
+        if (!q) { showSuggested(); return; }
+        const r = await fetch('/api/models/search?q=' + encodeURIComponent(q));
+        const body = await r.json();
+        if ($('q').value.trim() !== q) return;
+        renderGrid(body.models, `${body.models.length} found for "${q}"` + (body.models.length >= 120 ? ' (first 120)' : ''));
+    }, 250);
+};
+
+// Up and down move through the needs on the left.
+window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || !current) return;
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const list = needs.filter((n) => inFilter(n) || n === current);
+    const i = list.indexOf(current) + (e.key === 'ArrowDown' ? 1 : -1);
+    if (list[i]) { e.preventDefault(); select(list[i]); }
+});
+
+(async function start() {
+    resize();
+    let data;
+    try {
+        const r = await fetch('/api/models/needs');
+        if (!r.ok) throw new Error(r.status);
+        data = await r.json();
+    } catch (e) {
+        $('summary').innerHTML = 'Could not load the needs (' + esc(e.message) + ').<br>Start this page with <b>make tools-web</b> from the game folder.';
+        return;
+    }
+    needs = data.needs;
+    packTextures = data.textures || {};
+    const first = needs.find((n) => n.id === location.hash.slice(1)) || needs.find(inFilter) || needs[0];
+    select(first);
+})();
+</script>
+</body>
+</html>
