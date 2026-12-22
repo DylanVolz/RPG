@@ -57,6 +57,7 @@
         { label: 'Anim Inspector',  id: 'anim-inspect',      icon: '▶',  cat: null },
         { label: 'Asset Browser',   id: 'asset-browser',     icon: '❖',  cat: 'Environnement' },
         { label: 'Asset Packs',     id: 'pack-browser',      icon: '📦', cat: 'Environnement' },
+        { label: 'Model Picker',    id: 'model-picker',      icon: '◎',  cat: 'Environnement' },
         { label: 'Thumbnail Cache', id: 'thumbnail-test',    icon: '🖼', cat: 'Éditeur' },
         { label: 'World Builder',   id: 'world-builder',     icon: '⬡',  cat: 'Éditeur' },
         { label: 'Grip Editor',     id: 'grip-editor',       icon: '✦',  cat: null },
