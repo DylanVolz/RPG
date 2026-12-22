@@ -66,17 +66,88 @@ button, input, select { font-family:inherit; font-size:12px; }
 #vinfo b { color:#e8d9b8; }
 #vinfo code { color:#9fb4c8; font-size:11px; word-break:break-all; }
 #vpick { margin-top:6px; }
+
+/* The Building view: every building piece, sorted by kind and version (T-30907). */
+#modes { display:flex; border-bottom:1px solid rgba(200,184,154,0.12); }
+#modes button { flex:1; background:none; color:#8a7c66; border:0; border-bottom:2px solid transparent; padding:9px 0; cursor:pointer; font-size:13px; }
+#modes button.on { color:#e8d9b8; border-bottom-color:#d4a84b; }
+#bside, #bhead, #chosen { display:none; }
+body.building #summary, body.building #filters, body.building #needs, body.building #head, body.building #searchbar { display:none; }
+body.building #bside { display:flex; flex-direction:column; flex:1; min-height:0; }
+body.building #bhead { display:block; padding:12px 18px 10px; border-bottom:1px solid rgba(200,184,154,0.12); }
+body.building #chosen { display:block; }
+#bsummary { padding:12px 14px; border-bottom:1px solid rgba(200,184,154,0.12); line-height:1.6; }
+#bsummary b { color:#d4a84b; }
+#bfilters { display:flex; flex-wrap:wrap; gap:4px; padding:8px 10px; border-bottom:1px solid rgba(200,184,154,0.12); }
+#blists { overflow-y:auto; flex:1; padding-bottom:10px; }
+.brow { padding:4px 14px 4px 12px; cursor:pointer; display:flex; gap:8px; align-items:baseline; border-left:3px solid transparent; }
+.brow:hover { background:rgba(200,184,154,0.05); }
+.brow.active { background:rgba(212,168,75,0.12); border-left-color:#d4a84b; }
+.brow.sub { padding-left:26px; font-size:12px; }
+.brow.zero { color:#5a5347; }
+.brow small { color:#8a7c66; margin-left:auto; white-space:nowrap; }
+.brow small b { color:#6cc070; font-weight:normal; }
+#bhead h1 { font-size:20px; color:#e8d9b8; font-weight:normal; }
+#bhead .line { margin-top:6px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+#bq { width:260px; background:#0a0c0e; color:#e8d9b8; border:1px solid rgba(200,184,154,0.2); border-radius:4px; padding:6px 9px; }
+#binfo, #bstate { color:#8a7c66; }
+body.building #grid { grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); }
+.card.fam .ms { padding:0 7px 4px; font-size:10px; color:#9fb4c8; }
+.card.fam .vars { display:flex; flex-wrap:wrap; gap:3px; padding:0 6px 7px; max-height:66px; overflow-y:auto; }
+.vchip { font-size:10px; padding:1px 6px; border-radius:8px; border:1px solid rgba(200,184,154,0.2); color:#c8b89a; cursor:pointer; white-space:nowrap; }
+.vchip:hover { border-color:rgba(200,184,154,0.5); }
+.vchip.on { background:rgba(159,180,200,0.25); border-color:#9fb4c8; color:#e8d9b8; }
+.vchip.in { border-color:#6cc070; color:#6cc070; }
+.vchip.out { text-decoration:line-through; color:#7a5a52; border-color:rgba(224,96,74,0.4); }
+.card.fam.part { border-color:rgba(108,192,112,0.45); border-style:dashed; }
+.card.fam.excluded { border-color:rgba(224,96,74,0.5); }
+.card.fam.excluded img { opacity:0.4; }
+.card.fam.excluded .hide { opacity:1; color:#e0604a; border-color:#e0604a; }
+.card.fam .flag { position:absolute; top:128px; left:6px; font-size:10px; padding:1px 6px; border-radius:8px; background:rgba(13,15,18,0.85); }
+.flag.low { color:#e0a04a; border:1px solid rgba(224,160,74,0.5); }
+.flag.user { color:#6a9bd8; border:1px solid rgba(106,155,216,0.5); }
+body.building #vinfo { max-height:46%; overflow-y:auto; }
+#vinfo .why { color:#8a7c66; }
+#vinfo .low { color:#e0a04a; }
+#vinfo .row { margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+#vinfo select, #vinfo input { background:#0a0c0e; color:#e8d9b8; border:1px solid rgba(200,184,154,0.2); border-radius:4px; padding:5px 7px; }
+#vinfo input { flex:1; min-width:120px; }
+.btn.small { padding:4px 9px; }
+.btn.in.on { background:#6cc070; color:#0d0f12; border-color:#6cc070; }
+.btn.out.on { background:#e0604a; color:#fff; border-color:#e0604a; }
+#chosen { border-top:1px solid rgba(200,184,154,0.12); padding:10px 14px; max-height:30%; overflow-y:auto; line-height:1.6; }
+#chosen h2 { font-size:13px; color:#e8d9b8; font-weight:normal; margin-bottom:4px; }
+#chosen .k { color:#d4a84b; cursor:pointer; }
+#chosen .gap { color:#e0604a; }
+#chosen .none { color:#8a7c66; }
 </style>
 </head>
 <body>
 
 <div id="sidebar">
+  <div id="modes">
+    <button id="m-needs" class="on" title="Stand-ins and missing models, and what to replace each with">Needs</button>
+    <button id="m-building" title="Every building piece we own, sorted by kind and version">Building</button>
+  </div>
   <div id="summary">Loading…</div>
   <div id="filters"></div>
   <div id="needs"></div>
+  <div id="bside">
+    <div id="bsummary">Loading…</div>
+    <div id="bfilters"></div>
+    <div id="blists"></div>
+  </div>
 </div>
 
 <div id="main">
+  <div id="bhead">
+    <h1 id="btitle">Building pieces</h1>
+    <div class="line">
+      <input id="bq" placeholder="Filter by name (e.g. roof 6x, stair rails)">
+      <span id="binfo"></span>
+      <span id="bstate"></span>
+    </div>
+  </div>
   <div id="head">
     <h1 id="title">Model Picker</h1>
     <div class="now" id="now"></div>
@@ -99,6 +170,7 @@ button, input, select { font-family:inherit; font-size:12px; }
     <div id="viewer">
       <div id="canvaswrap"></div>
       <div id="vinfo">Click a model to look at it here. The grey post is a 1.8 m player.</div>
+      <div id="chosen"></div>
     </div>
   </div>
 </div>
@@ -278,6 +350,7 @@ async function pump() {
 }
 
 function showThumb(card, path) {
+    if (card.dataset.path !== path) return;   // the card has moved on to another version
     const url = thumbs.get(path);
     const ph = card.querySelector('.ph');
     if (!ph) return;
@@ -286,7 +359,7 @@ function showThumb(card, path) {
     img.src = url;
     ph.replaceWith(img);
     const pk = card.querySelector('.pk');
-    if (pk && sizeText(path)) pk.textContent = sizeText(path) + ' · ' + pk.dataset.pack;
+    if (pk && pk.dataset.pack && sizeText(path)) pk.textContent = sizeText(path) + ' · ' + pk.dataset.pack;
 }
 
 const seen = new IntersectionObserver((entries) => {
@@ -309,6 +382,9 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 2000);
 const controls = new OrbitControls(camera, renderer.domElement);
 const grid = new THREE.GridHelper(10, 10, 0x3a3f47, 0x262a31);   // 1 m squares
 scene.add(grid);
+const voxelGrid = new THREE.GridHelper(10, 20, 0x3a3f47, 0x262a31);   // 0.5 m squares: the game's building grid
+voxelGrid.visible = false;
+scene.add(voxelGrid);
 const player = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.22, 1.36, 4, 12),
     new THREE.MeshStandardMaterial({ color: 0x6b7280, transparent: true, opacity: 0.55 }));
@@ -351,6 +427,7 @@ async function view(model) {
 
 function renderViewerInfo() {
     if (!viewing) return;
+    if (mode === 'building') { renderBuildingInfo(); return; }
     const chosen = isChosen(viewing.path);
     const want = current?.size_m ? ` · the game wants about ${current.size_m} m` : '';
     $('vinfo').innerHTML =
@@ -560,9 +637,403 @@ $('q').oninput = () => {
     }, 250);
 };
 
+// ── The Building view ───────────────────────────────────────────────────────
+// Every building piece we own, sorted beforehand by tools/building_survey.py
+// (docs/models/building-catalog.json): sets and kinds on the left, one card
+// per family with its versions as chips. The user includes or excludes pieces
+// (docs/models/building-picks.json) and corrects the sorting
+// (docs/models/building-overrides.json, which the survey keeps on a re-run).
+let mode = 'needs';
+const B = {
+    loaded: false, entries: [], byPath: new Map(), families: [], kinds: [], houseNeeds: [], choices: {},
+    pack: '', style: null, kind: '', filter: 'all', q: '', fam: null,
+    variantOf: new Map(),   // family id -> the version its card shows
+};
+const BFILTERS = [
+    ['all', 'All'], ['fits', 'Fits the 0.5 m grid'], ['look', 'Look at first'],
+    ['todo', 'Not decided'], ['in', 'Included'], ['out', 'Excluded'], ['user', 'Corrected'],
+];
+const packName = (p) => p.split('/').pop().replace(/poly-|mega-/g, '').replace(/[-_]/g, ' ');
+const choiceOf = (path) => (B.choices[path] || {}).choice || '';
+const noteOf = (path) => (B.choices[path] || {}).note || '';
+const variantLabel = (e) => Object.entries(e.variant).map(([k, v]) => (k === 'level' ? 'Lvl ' + v : v)).join(' ') || 'plain';
+const dims = (e) => e.size_m.map((v) => v.toFixed(2)).join(' × ') + ' m';
+const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+
+function passes(e) {
+    switch (B.filter) {
+        case 'fits': return e.grid.fits;
+        case 'look': return e.confidence === 'low';
+        case 'todo': return choiceOf(e.path) === '';
+        case 'in': return choiceOf(e.path) === 'include';
+        case 'out': return choiceOf(e.path) === 'exclude';
+        case 'user': return !!e.by_user;
+        default: return true;
+    }
+}
+
+const famEntries = (f) => f.models.map((p) => B.byPath.get(p));
+const inSet = (f) => (!B.pack || f.pack === B.pack) && (B.style === null || f.style === B.style);
+
+function matchesQuery(f) {
+    const words = B.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    const hay = (f.family + ' ' + f.kind + ' ' + f.set + ' ' + famEntries(f).map((e) => e.name).join(' ')).toLowerCase();
+    return words.every((w) => hay.includes(w));
+}
+
+// A family is on screen when it is in the chosen set and kind and one of its versions passes the filter.
+function familiesFor({ kind = B.kind, set = true } = {}) {
+    return B.families.filter((f) => (!set || inSet(f)) && (!kind || f.kind === kind) &&
+        matchesQuery(f) && famEntries(f).some(passes));
+}
+
+function famState(f) {
+    const c = f.models.map(choiceOf);
+    if (c.every((x) => x === 'include')) return 'chosen';
+    if (c.some((x) => x === 'include')) return 'part';
+    if (c.every((x) => x === 'exclude')) return 'excluded';
+    return '';
+}
+
+function writeHash() {
+    const q = new URLSearchParams();
+    if (B.pack) q.set('pack', B.pack);
+    if (B.style !== null) q.set('style', B.style);
+    if (B.kind) q.set('kind', B.kind);
+    if (B.filter !== 'all') q.set('f', B.filter);
+    if (B.q) q.set('q', B.q);
+    if (B.fam) q.set('fam', B.fam);
+    if (B.fam && B.variantOf.get(B.fam)) q.set('v', B.variantOf.get(B.fam));
+    const tail = q.toString();
+    history.replaceState(null, '', '#building' + (tail ? '?' + tail : ''));
+}
+
+function readHash() {
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    B.pack = q.get('pack') || '';
+    B.style = q.has('style') ? q.get('style') : null;
+    B.kind = q.get('kind') || '';
+    B.filter = q.get('f') || 'all';
+    B.q = q.get('q') || '';
+    B.fam = q.get('fam');
+    if (B.fam && q.get('v')) B.variantOf.set(B.fam, q.get('v'));
+    $('bq').value = B.q;
+}
+
+async function loadBuilding() {
+    const r = await fetch('/api/models/building');
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.status);
+    B.entries = data.entries;
+    B.byPath = new Map(data.entries.map((e) => [e.path, e]));
+    B.families = data.families;
+    B.kinds = data.kinds;
+    B.houseNeeds = data.house_needs;
+    B.choices = data.choices || {};
+    packTextures = data.textures || packTextures;
+    B.loaded = true;
+}
+
+function renderBSide() {
+    const inc = B.entries.filter((e) => choiceOf(e.path) === 'include').length;
+    const exc = B.entries.filter((e) => choiceOf(e.path) === 'exclude').length;
+    const low = B.entries.filter((e) => e.confidence === 'low').length;
+    $('bsummary').innerHTML =
+        `<b>${B.entries.length}</b> building pieces in <b>${B.families.length}</b> families<br>` +
+        `<b>${inc}</b> included · <b>${exc}</b> excluded · <b>${B.entries.length - inc - exc}</b> not decided<br>` +
+        `${low} to look at first · ${B.entries.filter((e) => e.grid.fits).length} fit the 0.5 m grid`;
+    $('bfilters').innerHTML = BFILTERS.map(([id, label]) =>
+        `<span class="chip ${id === B.filter ? 'on' : ''}" data-f="${id}">${label}</span>`).join('');
+    $('bfilters').querySelectorAll('.chip').forEach((c) => c.onclick = () => { B.filter = c.dataset.f; renderBuilding(); });
+
+    // Sets: packs, and under the open pack its styles. Counts are families, for the kind and filter chosen.
+    const all = B.families.filter((f) => (!B.kind || f.kind === B.kind) && matchesQuery(f) && famEntries(f).some(passes));
+    const packs = [...new Set(B.families.map((f) => f.pack))];
+    const count = (list) => list.length;
+    const picked = (list) => list.filter((f) => f.models.some((p) => choiceOf(p) === 'include')).length;
+    const row = (cls, attrs, label, list) => {
+        const n = count(list), k = picked(list);
+        return `<div class="brow ${cls} ${n ? '' : 'zero'}" ${attrs}><span>${esc(label)}</span>` +
+            `<small>${k ? `<b>${k} in</b> · ` : ''}${n}</small></div>`;
+    };
+    let html = '<div class="group">Sets</div>';
+    html += row(B.pack ? '' : 'active', 'data-pack=""', 'All packs', all);
+    for (const p of packs) {
+        const mine = all.filter((f) => f.pack === p);
+        html += row(B.pack === p && B.style === null ? 'active' : '', `data-pack="${esc(p)}"`, packName(p), mine);
+        if (B.pack !== p) continue;
+        const styles = [...new Set(B.families.filter((f) => f.pack === p).map((f) => f.style))].sort();
+        if (styles.length < 2) continue;
+        for (const st of styles) {
+            html += row('sub ' + (B.style === st ? 'active' : ''), `data-pack="${esc(p)}" data-style="${esc(st)}"`,
+                st || 'no style named', mine.filter((f) => f.style === st));
+        }
+    }
+    html += '<div class="group">Kinds</div>';
+    const here = familiesFor({ kind: '' });
+    html += row(B.kind ? '' : 'active', 'data-kind=""', 'All kinds', here);
+    for (const k of B.kinds) {
+        const mine = here.filter((f) => f.kind === k);
+        html += row(B.kind === k ? 'active' : '', `data-kind="${esc(k)}"`, k, mine);
+    }
+    $('blists').innerHTML = html;
+    $('blists').querySelectorAll('.brow').forEach((el) => el.onclick = () => {
+        if ('kind' in el.dataset) B.kind = el.dataset.kind;
+        else { B.pack = el.dataset.pack; B.style = 'style' in el.dataset ? el.dataset.style : null; }
+        renderBuilding();
+    });
+}
+
+function cardVariant(f) {
+    const want = B.variantOf.get(f.id);
+    if (want && f.models.includes(want)) return B.byPath.get(want);
+    // The plainest version that passes the filter.
+    return famEntries(f).find(passes) || B.byPath.get(f.models[0]);
+}
+
+function paintCard(card, f) {
+    const e = cardVariant(f);
+    const state = famState(f);
+    card.className = 'card fam ' + state + (viewing && viewing.path === e.path ? ' viewing' : '');
+    card.querySelector('.ms').textContent = dims(e) + (e.pitch_deg != null ? ` · ${e.pitch_deg.toFixed(0)}°` : '') +
+        (e.grid.fits ? ' · fits' : '');
+    card.querySelector('.pick').textContent = state === 'chosen' ? 'Included' : state === 'part' ? 'Part in' : 'Include';
+    card.querySelector('.hide').textContent = state === 'excluded' ? 'Excluded' : 'Exclude';
+    card.querySelectorAll('.vchip').forEach((c) => {
+        const ch = choiceOf(c.dataset.p);
+        c.className = 'vchip' + (c.dataset.p === e.path ? ' on' : '') + (ch === 'include' ? ' in' : ch === 'exclude' ? ' out' : '');
+    });
+    const flag = card.querySelector('.flag');
+    const fl = famEntries(f);
+    flag.className = 'flag' + (fl.some((x) => x.by_user) ? ' user' : fl.some((x) => x.confidence === 'low') ? ' low' : '');
+    flag.textContent = fl.some((x) => x.by_user) ? 'corrected' : fl.some((x) => x.confidence === 'low') ? 'look' : '';
+    flag.style.display = flag.textContent ? '' : 'none';
+}
+
+function showVariant(card, f, e) {
+    B.variantOf.set(f.id, e.path);
+    if (card.dataset.path !== e.path) {
+        card.dataset.path = e.path;
+        const old = card.querySelector('img, .ph');
+        const ph = document.createElement('div');
+        ph.className = 'ph';
+        ph.textContent = '…';
+        old.replaceWith(ph);
+        wantThumb(e.path, card);
+    }
+    B.fam = f.id;
+    view(e);
+    document.querySelectorAll('.card.fam').forEach((c) => {
+        const fam = B.families.find((x) => x.id === c.dataset.fam);
+        if (fam) paintCard(c, fam);
+    });
+    writeHash();
+}
+
+function renderFamilies() {
+    const t0 = performance.now();
+    const list = familiesFor();
+    const g = $('grid');
+    g.innerHTML = '';
+    const pieces = list.reduce((n, f) => n + f.models.length, 0);
+    $('binfo').textContent = `${list.length} families, ${pieces} pieces`;
+    $('btitle').textContent = (B.kind || 'Building pieces') + (B.pack ? ' · ' + packName(B.pack) : '') +
+        (B.style !== null ? ': ' + (B.style || 'no style named') : '');
+    if (!list.length) {
+        g.innerHTML = '<div class="empty">Nothing here.<br>Choose another set, kind or filter on the left.</div>';
+        return;
+    }
+    for (const f of list) {
+        const e = cardVariant(f);
+        const card = document.createElement('div');
+        card.dataset.path = e.path;
+        card.dataset.fam = f.id;
+        const chips = famEntries(f).map((x) =>
+            `<span class="vchip" data-p="${esc(x.path)}" title="${esc(x.name)} · ${dims(x)}">${esc(variantLabel(x))}</span>`).join('');
+        card.innerHTML = `<div class="ph">…</div><span class="flag"></span>` +
+            `<div class="nm" title="${esc(f.family)}">${esc(f.family)} <small>(${f.models.length})</small></div>` +
+            `<div class="pk">${esc(f.kind)} · ${esc(f.set)}</div><div class="ms"></div>` +
+            (f.models.length > 1 ? `<div class="vars">${chips}</div>` : '') +
+            `<button class="pick" title="Include every version of this piece in the building set"></button>` +
+            `<button class="hide" title="Exclude every version of this piece"></button>`;
+        paintCard(card, f);
+        card.onclick = () => showVariant(card, f, cardVariant(f));
+        card.querySelectorAll('.vchip').forEach((c) => c.onclick = (ev) => {
+            ev.stopPropagation();
+            showVariant(card, f, B.byPath.get(c.dataset.p));
+        });
+        card.querySelector('.pick').onclick = (ev) => {
+            ev.stopPropagation();
+            saveChoice(f.models, famState(f) === 'chosen' ? '' : 'include');
+        };
+        card.querySelector('.hide').onclick = (ev) => {
+            ev.stopPropagation();
+            saveChoice(f.models, famState(f) === 'excluded' ? '' : 'exclude');
+        };
+        g.appendChild(card);
+        seen.observe(card);
+    }
+    console.info(`building: ${list.length} family cards (${pieces} pieces) laid out in ${(performance.now() - t0).toFixed(0)} ms`);
+}
+
+function renderChosen() {
+    const inc = B.entries.filter((e) => choiceOf(e.path) === 'include');
+    let html = `<h2>The chosen set: ${inc.length} piece${inc.length === 1 ? '' : 's'}</h2>`;
+    if (!inc.length) html += '<div class="none">Nothing is included yet. Press Include on a piece.</div>';
+    for (const k of B.kinds) {
+        const mine = inc.filter((e) => e.kind === k);
+        if (!mine.length) continue;
+        const fams = new Map();
+        for (const e of mine) fams.set(e.family + ' (' + e.set + ')', (fams.get(e.family + ' (' + e.set + ')') || 0) + 1);
+        html += `<div><span class="k" data-kind="${esc(k)}">${esc(k)}</span>: ` +
+            [...fams].map(([name, n]) => esc(name) + (n > 1 ? ` ×${n}` : '')).join(', ') + '</div>';
+    }
+    const gaps = B.houseNeeds.filter((n) => !inc.some((e) => n.kinds.includes(e.kind))).map((n) => 'no ' + n.name + ' chosen');
+    if (gaps.length) html += `<div class="gap">Gaps: ${gaps.map(esc).join(', ')}</div>`;
+    else if (inc.length) html += '<div class="none">Every kind a house needs has a piece.</div>';
+    $('chosen').innerHTML = html;
+    $('chosen').querySelectorAll('.k').forEach((el) => el.onclick = () => {
+        B.kind = el.dataset.kind; B.filter = 'in'; B.pack = ''; B.style = null;
+        renderBuilding();
+    });
+}
+
+function renderBuildingInfo() {
+    const e = B.byPath.get(viewing.path);
+    if (!e) return;
+    const f = B.families.find((x) => x.models.includes(e.path));
+    const ch = choiceOf(e.path);
+    const g = e.grid;
+    const corrected = e.by_user
+        ? ` <span class="why">corrected by you; the script said ${esc(e.script_kind || e.kind)}` +
+          (e.script_family ? `, family ${esc(e.script_family)}` : '') + '</span>' : '';
+    $('vinfo').innerHTML =
+        `<b>${esc(e.name)}</b> · ${esc(e.set)} · ${esc(variantLabel(e))}<br>` +
+        `<b>${esc(e.kind)}</b> <span class="${e.confidence === 'low' ? 'low' : 'why'}">${esc(e.confidence)}: ${esc(e.why)}</span>${corrected}<br>` +
+        `${dims(e)}${e.pitch_deg != null ? ` · pitch ${e.pitch_deg.toFixed(1)}°` : ''} · ${esc(e.plan)} from above · origin ${esc(e.origin)}<br>` +
+        `Grid: ${g.voxels.join(' × ')} voxels, off by ${g.error_m.map(signed).join(' / ')} m: ` +
+        `<b>${g.fits_all ? 'fits on every side' : g.fits ? 'fits (its two long sides)' : 'does not fit'}</b><br>` +
+        `<span class="why">${e.triangles} triangles · texture ${esc(e.texture)}</span><br><code>${esc(e.path)}</code>` +
+        `<div class="row">` +
+        `<button class="btn small in ${ch === 'include' ? 'on' : ''}" id="bv-in">Include this version</button>` +
+        `<button class="btn small out ${ch === 'exclude' ? 'on' : ''}" id="bv-out">Exclude this version</button>` +
+        (f.models.length > 1
+            ? `<button class="btn small" id="bf-in">Include all ${f.models.length}</button>` +
+              `<button class="btn small" id="bf-out">Exclude all ${f.models.length}</button>` : '') +
+        `</div><div class="row">Move to <select id="b-kind">` +
+        B.kinds.map((k) => `<option ${k === e.kind ? 'selected' : ''}>${esc(k)}</option>`).join('') + `</select>` +
+        `<button class="btn small" id="b-move1">This version</button>` +
+        (f.models.length > 1 ? `<button class="btn small" id="b-movef">All ${f.models.length}</button>` : '') +
+        (e.by_user ? `<button class="btn small" id="b-undo" title="Drop your correction">The script's answer</button>` : '') +
+        `</div><div class="row">Family <input id="b-family" value="${esc(e.family)}" title="Versions with the same family name, kind and set share a card. Change it to move this version to another card."></div>` +
+        `<div class="row">Note <input id="b-note" value="${esc(noteOf(e.path))}" placeholder="What you want, what is wrong with it…"></div>`;
+    $('bv-in').onclick = () => saveChoice([e.path], ch === 'include' ? '' : 'include');
+    $('bv-out').onclick = () => saveChoice([e.path], ch === 'exclude' ? '' : 'exclude');
+    if ($('bf-in')) $('bf-in').onclick = () => saveChoice(f.models, 'include');
+    if ($('bf-out')) $('bf-out').onclick = () => saveChoice(f.models, 'exclude');
+    $('b-move1').onclick = () => saveOverride([e.path], { kind: $('b-kind').value });
+    if ($('b-movef')) $('b-movef').onclick = () => saveOverride(f.models, { kind: $('b-kind').value });
+    if ($('b-undo')) $('b-undo').onclick = () => saveOverride([e.path], { kind: '', family: '' });
+    $('b-family').onchange = () => saveOverride([e.path], { family: $('b-family').value });
+    $('b-note').onchange = () => saveChoice([e.path], undefined, $('b-note').value);
+}
+
+async function post(url, body) {
+    $('bstate').textContent = 'saving…';
+    try {
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error || r.status);
+        $('bstate').textContent = 'saved';
+        return out;
+    } catch (err) {
+        $('bstate').textContent = 'NOT SAVED: ' + err.message;
+        return null;
+    }
+}
+
+async function saveChoice(paths, choice, note) {
+    const out = await post('/api/models/building-picks', { paths, choice, note });
+    if (!out) return;
+    for (const [p, pick] of Object.entries(out.picks)) {
+        if (pick) B.choices[p] = pick; else delete B.choices[p];
+    }
+    // The cards stay where they are: only their state changes.
+    document.querySelectorAll('.card.fam').forEach((c) => {
+        const fam = B.families.find((x) => x.id === c.dataset.fam);
+        if (fam) paintCard(c, fam);
+    });
+    renderBSide();
+    renderChosen();
+    if (viewing && document.activeElement !== $('b-note')) renderViewerInfo();
+}
+
+async function saveOverride(paths, change) {
+    const out = await post('/api/models/building-overrides', { paths, ...change });
+    if (!out) return;
+    // A moved piece changes kind and family: take the sorted list from the server again.
+    const keep = viewing && viewing.path;
+    await loadBuilding();
+    if (keep && B.byPath.has(keep)) {
+        const f = B.families.find((x) => x.models.includes(keep));
+        B.fam = f.id;
+        B.variantOf.set(f.id, keep);
+        viewing = B.byPath.get(keep);
+    }
+    renderBuilding();
+    $('bstate').textContent = 'saved: your correction is kept when the survey is run again';
+}
+
+function renderBuilding() {
+    renderBSide();
+    renderFamilies();
+    renderChosen();
+    renderViewerInfo();
+    writeHash();
+}
+
+async function setMode(next) {
+    mode = next;
+    document.body.classList.toggle('building', mode === 'building');
+    $('m-needs').classList.toggle('on', mode === 'needs');
+    $('m-building').classList.toggle('on', mode === 'building');
+    grid.visible = mode === 'needs';
+    voxelGrid.visible = mode === 'building';
+    viewing = null;
+    if (viewObj) { scene.remove(viewObj); dispose(viewObj); viewObj = null; }
+    resize();
+    if (mode === 'needs') {
+        $('vinfo').textContent = 'Click a model to look at it here. The grey post is a 1.8 m player.';
+        select(current || needs.find((n) => n.id === location.hash.slice(1)) || needs.find(inFilter) || needs[0]);
+        return;
+    }
+    $('vinfo').textContent = 'Click a piece to look at it here. The grey post is a 1.8 m player; the squares are 0.5 m, the game\'s building grid.';
+    if (!B.loaded) {
+        readHash();
+        try { await loadBuilding(); } catch (err) {
+            $('bsummary').innerHTML = 'Could not load the building catalogue (' + esc(err.message) + ').<br>Run <b>make building-survey</b>, then start this page with <b>make model-picker</b>.';
+            return;
+        }
+    }
+    renderBuilding();
+    // A family named in the address is opened.
+    const f = B.fam && B.families.find((x) => x.id === B.fam);
+    const card = f && [...document.querySelectorAll('.card.fam')].find((c) => c.dataset.fam === f.id);
+    if (card) { card.scrollIntoView({ block: 'center' }); showVariant(card, f, cardVariant(f)); }
+}
+
+$('m-needs').onclick = () => { if (mode !== 'needs') setMode('needs'); };
+$('m-building').onclick = () => { if (mode !== 'building') setMode('building'); };
+let bqTimer = null;
+$('bq').oninput = () => {
+    clearTimeout(bqTimer);
+    bqTimer = setTimeout(() => { B.q = $('bq').value.trim(); renderBuilding(); }, 200);
+};
+
 // Up and down move through the needs on the left.
 window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || !current) return;
+    if (e.target.tagName === 'INPUT' || !current || mode !== 'needs') return;
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const list = needs.filter((n) => inFilter(n) || n === current);
     const i = list.indexOf(current) + (e.key === 'ArrowDown' ? 1 : -1);
@@ -583,6 +1054,7 @@ window.addEventListener('keydown', (e) => {
     needs = data.needs;
     packTextures = data.textures || {};
     hiddenCount = data.hidden || 0;
+    if (location.hash.startsWith('#building')) { setMode('building'); return; }
     const first = needs.find((n) => n.id === location.hash.slice(1)) || needs.find(inFilter) || needs[0];
     select(first);
 })();
